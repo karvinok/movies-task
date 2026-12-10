@@ -1,0 +1,61 @@
+name: Verify Android and iOS
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.2'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and lint
+        run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease :androidApp:lintDebug :shared:lint :shared:testAndroidHostTest --warning-mode all
+      - name: Verify configuration cache reuse
+        run: |
+          ./gradlew :androidApp:assembleDebug --configuration-cache
+          ./gradlew :androidApp:assembleDebug --configuration-cache
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-reports
+          path: |
+            androidApp/build/reports/
+            shared/build/reports/
+
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Report Xcode version
+        run: xcodebuild -version
+      - name: Link both Apple targets
+        run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 :shared:linkReleaseFrameworkIosArm64
+      - name: Run shared iOS tests
+        run: ./gradlew :shared:iosSimulatorArm64Test
+      - name: Build Swift host for simulator
+        run: >-
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp
+          -configuration Debug -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/xcode-ci CODE_SIGNING_ALLOWED=NO build
