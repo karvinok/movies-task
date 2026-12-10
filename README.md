@@ -11,19 +11,23 @@ flowchart TD
     Shared --> Framework
 ```
 
-## Toolchain
+## Tech Stack
 
-Versions are pinned in `gradle/libs.versions.toml` and the Gradle wrapper:
+Versions are pinned in the [Gradle version catalog](gradle/libs.versions.toml) and the Gradle wrapper.
 
 | Component | Version |
 |---|---|
 | Gradle / AGP | 9.8.1 / 9.4.1 |
-| Kotlin / Compose compiler | 2.5.0 |
+| Kotlin Multiplatform / Compose compiler | 2.5.0 |
 | Compose Multiplatform | 1.13.0 |
 | Material 3 / Material icons | 1.13.0 / 1.7.3 (independently versioned) |
+| Navigation 3 runtime / KMP UI | 1.2.2 / 1.2.0 |
+| Lifecycle / Activity Compose / App Startup | 2.11.0 / 1.13.0 / 1.2.0 |
+| Koin | 4.2.2 |
 | KSP / Ktorfit / Ktor | 2.3.15 / 2.7.5 / 3.6.2 |
+| Kotlinx Serialization | 1.13.0 |
 | Haze / Haze Blur | 2.2.0 |
-| Room / SQLite | 3.0.3 / 2.7.1 |
+| Room / SQLite / Paging | 3.0.3 / 2.7.1 / 3.5.3 |
 | Coil | 3.7.0 (Skiko compatibility with CMP 1.13) |
 | Gradle runtime JDK / JVM bytecode | 21 / 11 |
 | Android min / target / compile SDK | 24 / 36 / 37.2 |
