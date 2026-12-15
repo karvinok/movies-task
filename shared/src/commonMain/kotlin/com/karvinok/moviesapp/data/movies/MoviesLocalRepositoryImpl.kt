@@ -24,8 +24,8 @@ internal class MoviesLocalRepositoryImpl(
         movieDao.insertAll(movies.map { it.toEntity(page) })
     }
 
-    override suspend fun deleteAll() {
-        movieDao.deleteAll()
+    override suspend fun replaceAll(movies: List<Movie>, page: Int) {
+        movieDao.replaceAll(movies.map { it.toEntity(page) })
     }
 
     override fun providePagingSource(): PagingSource<Int, MovieEntity> {

@@ -12,15 +12,9 @@ internal data class MoviesState(
     val isOnlyFavoritesFilterEnabled: Boolean = false,
     val currentMode: MoviesMode = MoviesMode.POPULAR,
     val searchQuery: String = "",
-    val isLoading: Boolean = false,
-    val error: MoviesErrorState? = null
 ) : BaseState
 
 internal enum class MoviesMode {
     POPULAR,
     SEARCH
-}
-
-internal sealed class MoviesErrorState {
-    data object UnknownError : MoviesErrorState()
 }

@@ -12,7 +12,9 @@ val localConfig = Properties().apply {
     configText?.reader()?.use { load(it) }
 }
 fun configValue(name: String, default: String = ""): String =
-    providers.environmentVariable(name).orElse(localConfig.getProperty(name, default)).get()
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+        ?: localConfig.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: default
 fun String.asJavaString(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\""
 
 android {

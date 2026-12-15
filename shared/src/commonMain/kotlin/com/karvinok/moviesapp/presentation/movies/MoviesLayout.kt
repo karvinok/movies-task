@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,7 +93,7 @@ internal fun MoviesLayout(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .imePadding(),
     ) {
-        if (!state.isLoading) {
+        if (lazyMovies.itemCount > 0) {
             LazyVerticalGrid(
                 modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                 columns = GridCells.Fixed(2),
@@ -123,7 +124,7 @@ internal fun MoviesLayout(
             }
         }
 
-        if (state.isLoading && lazyMovies.itemCount == 0) {
+        if (lazyMovies.loadState.refresh is LoadState.Loading && lazyMovies.itemCount == 0) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center),
                 color = colors.primary,
@@ -131,9 +132,18 @@ internal fun MoviesLayout(
             )
         }
 
+        if (lazyMovies.loadState.refresh is LoadState.Error || lazyMovies.loadState.append is LoadState.Error) {
+            Button(
+                onClick = lazyMovies::retry,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + spacings.s16),
+            ) {
+                Text("Couldn't load movies. Retry")
+            }
+        }
+
         BlurHeader(
             hazeState = hazeState,
-            blurEnabled = blurEnabled && !state.isLoading && lazyMovies.itemCount > 0,
+            blurEnabled = blurEnabled && lazyMovies.itemCount > 0,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()

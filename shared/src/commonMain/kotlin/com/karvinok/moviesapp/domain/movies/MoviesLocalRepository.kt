@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 interface MoviesLocalRepository {
     suspend fun insert(movie: Movie, page: Int)
     suspend fun insertAll(movies: List<Movie>, page: Int)
-    suspend fun deleteAll()
+    suspend fun replaceAll(movies: List<Movie>, page: Int)
     fun providePagingSource(): PagingSource<Int, MovieEntity>
     suspend fun addFavorite(movieId: Int)
     suspend fun removeFavorite(movieId: Int)

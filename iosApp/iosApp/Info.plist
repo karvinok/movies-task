@@ -9,6 +9,6 @@
     <key>TMDB_API_KEY</key>
     <string>your_api_key_here</string>
     <key>TMDB_TOKEN</key>
-    <string>your_token_here</string>
+    <string>$(TMDB_TOKEN)</string>
 </dict>
 </plist>

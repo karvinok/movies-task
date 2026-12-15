@@ -15,7 +15,7 @@ import com.karvinok.moviesapp.data.movies.db.MovieEntity
         FavoritedMovieEntity::class,
     ],
     version = 3,
-    exportSchema = false
+    exportSchema = true
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {

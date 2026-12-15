@@ -98,7 +98,7 @@ boot_first_available_emulator() {
     exit 1
   fi
 
-  echo "Starting Android emulator: $avd_name"
+  echo "Starting Android emulator: $avd_name" >&2
   nohup "$emulator_bin" -avd "$avd_name" >/tmp/movies-android-emulator.log 2>&1 &
 
   local device=""

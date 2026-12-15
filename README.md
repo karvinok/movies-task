@@ -6,7 +6,7 @@ A starter for Android and iOS apps that share Compose UI, navigation, and applic
 
 - Use JDK 21 for Gradle in Android Studio and set `JAVA_HOME` for command-line and Xcode builds.
 - For Android, install Android Studio with AGP 9.4 support and SDK Platform 37.2. Use an emulator or device running API 24 or later.
-- For iOS, use an Apple silicon Mac with Xcode 27.0 and a simulator running iOS 18.2 or later.
+- For iOS, use an Apple silicon Mac with Xcode 26.6 (tested locally) and a simulator running iOS 18.2 or later.
 
 ```bash
 ./scripts/run-mobile.sh android
@@ -17,8 +17,8 @@ You can also run `androidApp` from Android Studio or run the `iosApp` scheme in 
 
 The template builds without credentials. To load the movie catalog, set `TMDB_TOKEN` locally using a TMDB API Read Access Token.
 
-- Android reads the token from `local.properties` or the build environment. Set `sdk.dir` in `local.properties` if Gradle needs your SDK path.
-- iOS reads the token from `iosApp/iosApp/Info.plist`. Keep credential changes local.
+- Android reads `TMDB_TOKEN=...` from `local.properties`. A nonblank build environment variable takes precedence. Set `sdk.dir` in `local.properties` if Gradle needs your SDK path.
+- For iOS, create `iosApp/Configuration/Local.xcconfig` with `TMDB_TOKEN = ...`. Xcode expands the setting in Info.plist. Both local files are ignored by Git. Tokens are embedded in built apps and can be extracted.
 
 ## Project Structure
 
@@ -53,10 +53,12 @@ See the [version catalog](gradle/libs.versions.toml) for all dependency pins.
 ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
 ```
 
+The sample still uses database version 3 after upgrading from Room 2 to Room 3. Keep the [exported schemas](shared/schemas/) in Git and provide a migration when changing the schema so users keep their favorites.
+
 Put cross-platform tests in `shared/src/commonTest/kotlin`. The [verification workflow](.github/workflows/verify.yml) runs Android and iOS checks for pull requests.
 
 ## Start a New App
 
 1. Set the Android application ID and namespace in [`androidApp/build.gradle.kts`](androidApp/build.gradle.kts) and the iOS product name and bundle ID in [`Config.xcconfig`](iosApp/Configuration/Config.xcconfig). Update the IDs and app names in the [run scripts](scripts/).
 2. Replace the sample icons and feature with your app's assets and screens.
-3. Configure release signing and versioning for your app before distributing builds.
+3. Configure release signing and versioning before distributing builds. The sample signs release APKs with the debug key. Pass `-PappVersionCode=1234567` to set an explicit build number. Review the [Telegram deployment workflow](.github/workflows/build-and-deploy.yml) before pushing to `main` or `claude/**`.

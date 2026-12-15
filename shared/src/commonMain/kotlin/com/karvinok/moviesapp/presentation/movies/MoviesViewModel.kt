@@ -1,146 +1,64 @@
 package com.karvinok.moviesapp.presentation.movies
 
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.karvinok.moviesapp.core.base.StateEventViewModel
 import com.karvinok.moviesapp.core.base.launch
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 
 internal class MoviesViewModel(
     private val router: MoviesRouter,
     private val interactor: MoviesInteractor
-) : StateEventViewModel<MoviesState, MoviesEvent, MoviesIntent>(
-    MoviesState()
-) {
+) : StateEventViewModel<MoviesState, MoviesEvent, MoviesIntent>(MoviesState()) {
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val movies = state.movieQueries()
+        .flatMapLatest { query ->
+            when {
+                query == null -> interactor.subscribeToMovies()
+                query.isBlank() -> flowOf(PagingData.empty())
+                else -> interactor.searchMovies(query)
+            }
+        }
+        .cachedIn(viewModelScope)
 
     init {
-        loadMovies()
-        collectFavorites()
-        setupSearchFlow()
-    }
-
-    companion object {
-        const val SEARCH_DEBOUNCE = 300L
+        mutateState { copy(moviesFlow = movies) }
+        launch {
+            interactor.getFavoritesFlow().collect { ids ->
+                mutateState { copy(favoriteIds = ids) }
+            }
+        }
     }
 
     override fun consumeIntent(intent: MoviesIntent) {
         when (intent) {
             MoviesIntent.BackClick -> router.navigateBack()
-            MoviesIntent.OnRetryClick -> loadMovies()
             is MoviesIntent.MovieClick -> router.navigateToMovieDetails(intent.movie)
-            is MoviesIntent.ToggleFavorite -> toggleFavorite(intent.movieId)
-            is MoviesIntent.SwitchMode -> switchMode(intent.mode)
+            is MoviesIntent.ToggleFavorite -> launch {
+                runCatching { interactor.toggleFavorite(intent.movieId) }
+            }
+            is MoviesIntent.SwitchMode -> mutateState { copy(currentMode = intent.mode) }
             is MoviesIntent.SearchQueryChanged -> mutateState { copy(searchQuery = intent.query) }
         }
     }
-
-    private fun loadMovies() {
-        launch {
-            mutateState { copy(isLoading = true, error = null) }
-
-            try {
-                val moviesFlow = interactor.subscribeToMovies()
-                    .onEach {
-                        mutateState { copy(isLoading = false) }
-                    }
-                    .cachedIn(viewModelScope)
-
-                mutateState {
-                    copy(
-                        moviesFlow = moviesFlow,
-                        error = null
-                    )
-                }
-            } catch (e: Exception) {
-                mutateState {
-                    copy(
-                        isLoading = false,
-                        error = MoviesErrorState.UnknownError
-                    )
-                }
-
-                e.printStackTrace()
-            }
-        }
-    }
-
-    private fun collectFavorites() = launch {
-        interactor.getFavoritesFlow().collect { favoriteIds ->
-            mutateState { copy(favoriteIds = favoriteIds) }
-        }
-    }
-
-    @OptIn(FlowPreview::class)
-    private fun setupSearchFlow() = launch {
-        state.distinctUntilChangedBy { it.searchQuery }
-            .debounce(SEARCH_DEBOUNCE)
-            .filter { it.searchQuery.isNotBlank() }
-            .onEach { loadSearchResults(it.searchQuery) }
-            .launchIn(viewModelScope)
-    }
-
-    private fun switchMode(mode: MoviesMode) {
-        mutateState { copy(currentMode = mode) }
-
-        when (mode) {
-            MoviesMode.POPULAR -> loadMovies()
-            MoviesMode.SEARCH -> {
-                if (currentState.searchQuery.isNotBlank()) {
-                    loadSearchResults(currentState.searchQuery)
-                } else {
-                    // Show empty state for search
-                    mutateState {
-                        copy(
-                            moviesFlow = flowOf(),
-                            isLoading = false
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private fun loadSearchResults(query: String) {
-        if (query.isBlank()) {
-            mutateState { copy(moviesFlow = flowOf(), isLoading = false) }
-            return
-        }
-
-        launch {
-            mutateState { copy(isLoading = true, error = null) }
-
-            try {
-                val searchFlow = interactor.searchMovies(query)
-                    .onEach {
-                        mutateState { copy(isLoading = false) }
-                    }
-                    .cachedIn(viewModelScope)
-
-                mutateState {
-                    copy(
-                        moviesFlow = searchFlow,
-                        error = null
-                    )
-                }
-            } catch (e: Exception) {
-                mutateState {
-                    copy(
-                        isLoading = false,
-                        error = MoviesErrorState.UnknownError
-                    )
-                }
-                e.printStackTrace()
-            }
-        }
-    }
-
-    private fun toggleFavorite(movieId: Int) = launch {
-        runCatching { interactor.toggleFavorite(movieId) }
-    }
 }
+
+// null selects Popular. An empty query clears Search immediately.
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun Flow<MoviesState>.movieQueries(): Flow<String?> =
+    map { state -> state.searchQuery.takeIf { state.currentMode == MoviesMode.SEARCH } }
+        .distinctUntilChanged()
+        .transformLatest { query ->
+            if (!query.isNullOrBlank()) delay(300)
+            emit(query)
+        }
+        .distinctUntilChanged()

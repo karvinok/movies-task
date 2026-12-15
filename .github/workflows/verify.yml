@@ -27,9 +27,11 @@ jobs:
       - name: Build and lint
         run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease :androidApp:lintDebug :shared:lint :shared:testAndroidHostTest --warning-mode all
       - name: Verify configuration cache reuse
+        shell: bash
         run: |
           ./gradlew :androidApp:assembleDebug --configuration-cache
-          ./gradlew :androidApp:assembleDebug --configuration-cache
+          ./gradlew :androidApp:assembleDebug --configuration-cache | tee "$RUNNER_TEMP/gradle-reuse.log"
+          grep -F 'Configuration cache entry reused.' "$RUNNER_TEMP/gradle-reuse.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

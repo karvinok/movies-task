@@ -1,5 +1,6 @@
 package com.karvinok.moviesapp.domain.movies
 
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.paging.ExperimentalPagingApi
 import androidx.paging.LoadType
 import androidx.paging.PagingState
@@ -29,23 +30,20 @@ internal class MoviesRemoteMediator(
                 }
             }
 
+            val response = moviesRemoteRepository.getPopularMovies(page, sortBy)
+                .getOrElse { error ->
+                    if (error is CancellationException) throw error
+                    return MediatorResult.Error(error)
+                }
             if (loadType == LoadType.REFRESH) {
-                moviesLocalRepository.deleteAll()
-            }
-
-            val networkResponse = moviesRemoteRepository.getPopularMovies(page, sortBy).onFailure {
-                it.printStackTrace()
-            }
-
-            networkResponse.getOrNull()?.let { response ->
+                moviesLocalRepository.replaceAll(response.results, page)
+            } else {
                 moviesLocalRepository.insertAll(response.results, page)
-
-                MediatorResult.Success(endOfPaginationReached = !response.hasNextPage)
-            } ?: run {
-                MediatorResult.Success(endOfPaginationReached = false)
             }
+            MediatorResult.Success(endOfPaginationReached = !response.hasNextPage)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            e.printStackTrace()
             MediatorResult.Error(e)
         }
     }

@@ -27,7 +27,7 @@ internal class SearchMoviesPagingSource(
                     LoadResult.Page(
                         data = moviesPage.results,
                         prevKey = if (page == 1) null else page - 1,
-                        nextKey = if (moviesPage.results.isEmpty()) null else page + 1
+                        nextKey = if (moviesPage.hasNextPage && moviesPage.results.isNotEmpty()) page + 1 else null
                     )
                 },
                 onFailure = { exception ->
