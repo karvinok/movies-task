@@ -5,7 +5,7 @@
 xcuserdata
 !src/**/build/
 local.properties
-/iosApp/iosApp/Info.plist
+/iosApp/Configuration/Local.xcconfig
 /iosApp/Info.plist
 .idea
 captures

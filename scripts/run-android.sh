@@ -98,7 +98,7 @@ boot_first_available_emulator() {
     exit 1
   fi
 
-  echo "Starting Android emulator: $avd_name"
+  echo "Starting Android emulator: $avd_name" >&2
   nohup "$emulator_bin" -avd "$avd_name" >/tmp/movies-android-emulator.log 2>&1 &
 
   local device=""
@@ -135,9 +135,9 @@ if [[ -z "$DEVICE_SERIAL" ]]; then
 fi
 
 echo "Building Android debug APK..."
-"$ROOT_DIR/gradlew" :app:assembleDebug
+"$ROOT_DIR/gradlew" :androidApp:assembleDebug
 
-APK_PATH="$ROOT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+APK_PATH="$ROOT_DIR/androidApp/build/outputs/apk/debug/androidApp-debug.apk"
 if [[ ! -f "$APK_PATH" ]]; then
   echo "APK not found at $APK_PATH" >&2
   exit 1
